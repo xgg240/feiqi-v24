@@ -1,0 +1,77 @@
+name: Build Windows x64 EXE
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\pip\Cache
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller==6.10.0
+
+      - name: Run smoke test
+        run: |
+          python tests/test_smoke.py
+
+      - name: Build EXE (PyInstaller)
+        run: |
+          pyinstaller `
+            --noconfirm `
+            --onefile `
+            --windowed `
+            --name "feiqi-v24" `
+            --hidden-import "core.emu_cert" `
+            --hidden-import "proxy.divert_proxy" `
+            --hidden-import "gui.main_window" `
+            main.py
+
+      - name: List dist
+        run: |
+          dir dist
+
+      - name: Get EXE size
+        shell: bash
+        run: |
+          ls -la dist/ || true
+          stat -c "%s %n" dist/*.exe || dir dist\\*.exe
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 飞行棋v24-win-x64
+          path: dist/feiqi-v24.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create Release (tag only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/feiqi-v24.exe
+          generate_release_notes: true

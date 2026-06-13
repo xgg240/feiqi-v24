@@ -1,0 +1,6 @@
+# 飞行棋骰子工具 v24 依赖
+# PyInstaller 6.10.0+ 需要 Python 3.14
+# mitmproxy 10.x 支持 Python 3.10-3.14
+mitmproxy>=10.0.0
+Pillow>=10.0.0
+# 模拟器 adb 自带,不需要装
